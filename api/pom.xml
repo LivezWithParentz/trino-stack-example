@@ -23,10 +23,16 @@
     <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-rest-jackson</artifactId></dependency>
     <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-smallrye-openapi</artifactId></dependency>
     <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-smallrye-health</artifactId></dependency>
+    <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-reactive-routes</artifactId></dependency>
+    <dependency><groupId>io.trino</groupId><artifactId>trino-parser</artifactId><version>446</version></dependency>
     <dependency><groupId>io.trino</groupId><artifactId>trino-jdbc</artifactId><version>${trino.version}</version></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
   </dependencies>
   <build>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <resource><directory>${project.build.directory}/studio</directory><targetPath>META-INF/resources/studio</targetPath></resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>io.quarkus.platform</groupId><artifactId>quarkus-maven-plugin</artifactId>
@@ -37,5 +43,29 @@
       <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.5.4</version></plugin>
     </plugins>
   </build>
+  <profiles>
+    <profile>
+      <id>studio</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.6.3</version>
+            <configuration><workingDirectory>${project.basedir}/studio</workingDirectory><executable>${studio.npm}</executable></configuration>
+            <executions>
+              <execution>
+                <id>studio-install</id><phase>generate-resources</phase><goals><goal>exec</goal></goals>
+                <configuration><arguments><argument>ci</argument><argument>--no-audit</argument><argument>--no-fund</argument></arguments></configuration>
+              </execution>
+              <execution>
+                <id>studio-build</id><phase>generate-resources</phase><goals><goal>exec</goal></goals>
+                <configuration><arguments><argument>run</argument><argument>build</argument></arguments></configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+      <properties><studio.npm>npm</studio.npm></properties>
+    </profile>
+  </profiles>
 </project>
 

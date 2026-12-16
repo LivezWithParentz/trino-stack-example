@@ -45,6 +45,8 @@ function ApiGet([string] $Path) {
 }
 
 function CheckTimeout {
+    $timeoutCount = "SELECT count(*) FROM system.runtime.queries WHERE state = 'FAILED' AND error_code = 'EXCEEDED_TIME_LIMIT'"
+    $beforeTimeout = [int](Sql $timeoutCount)
     $job = Start-Job -ArgumentList $enginePath, (Get-Location).Path -ScriptBlock {
         param($Runtime, $Root)
         Set-Location -LiteralPath $Root
@@ -60,8 +62,7 @@ function CheckTimeout {
         }
         Assert $locked 'PostgreSQL lock fixture did not acquire its lock'
         Assert ((Status '/api/v1/data/wells') -eq 504) 'Expected HTTP 504 while the source table was locked'
-        $failed = Sql 'SELECT count(*) FROM system.runtime.queries WHERE "user" = ''datasets_api'' AND state = ''FAILED'' AND error_code = ''EXCEEDED_TIME_LIMIT'''
-        Assert ([int]$failed -ge 1) 'Trino did not report a terminated timed-out query'
+        Assert ([int](Sql $timeoutCount) -gt $beforeTimeout) 'Trino did not report a terminated timed-out query'
     } finally {
         Wait-Job $job -Timeout 30 | Out-Null
         try { Receive-Job $job -ErrorAction Stop | Out-Null }

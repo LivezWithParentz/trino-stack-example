@@ -1,0 +1,12 @@
+# OpenShift deployment templates
+
+The workloads use internal Services, single-replica Deployments, restricted-style security contexts, health probes, and a PVC for the Trino metastore. The default API profile disables Swagger UI, and Studio is disabled unless explicitly enabled. Keep Studio disabled in shared deployments. The local Trino file rules enforce SQL privileges for nominated JDBC users. Configure trusted identities and access controls before shared use. Local port-forwarding provides access during a controlled demo.
+
+1. From the repository root, build the images with `podman build -t <registry>/energy/api:1 -f api/Containerfile api` and `podman build -t <registry>/energy/trino:484 -f trino/Containerfile trino`. Push to an approved internal registry and replace the image references in [workloads.yaml](workloads.yaml) with the published digests.
+2. Replace the example PostgreSQL JDBC endpoints with approved, reachable sources and create the `energy-poc-source-credentials` Secret from approved secret material. See the [key template](source-credentials.example.yaml). Confirm database TLS trust, hostname verification and the source grants. Update view definitions if the source schemas or table names differ.
+3. Choose an approved storage class and confirm the namespace-assigned UID/GID can write the PVC. The Hive file metastore stores metadata under `/data/trino/warehouse/metadata`. The `Recreate` strategy limits writes to one Trino pod. Verify persistence through replacement and arrange storage backups. For a shared or multi-node deployment, plan a supported shared metastore and appropriate storage.
+4. Adapt the [example NetworkPolicies](networkpolicy.example.yaml) for DNS and source egress. Check DNS resolution, TLS, registry pulls, storage binding, restricted-v2 admission, probe behavior and source connectivity in the target namespace.
+5. After applying the adapted manifests, connect as an approved operator with `oc port-forward svc/energy-trino 8080:8080` and apply the reviewed SQL with a Trino CLI. The API becomes ready when the publishing schema is available. Forward `svc/energy-api 8081:8080` for the same-workstation API demo. Use an approved authentication and access design before introducing shared access.
+
+OpenShift-specific admission, storage ownership, and enterprise connectivity require a target-cluster check. See the [validation record](../../docs/RESULTS.md).
+

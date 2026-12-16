@@ -26,11 +26,18 @@ public class ApiErrors {
 
     @ServerExceptionMapper
     public Response upstream(SQLException failure) {
-        LOG.debug("Trino request failed", failure);
+        LOG.debugf("Trino request failed (SQL state %s, code %d)", failure.getSQLState(), failure.getErrorCode());
         if (failure instanceof SQLTimeoutException || failure.getErrorCode() == TRINO_EXCEEDED_TIME_LIMIT) {
             return error(504, "Trino query timed out");
         }
         return error(503, "Trino is unavailable, busy, or could not complete the query");
+    }
+
+    @ServerExceptionMapper
+    public Response clientError(jakarta.ws.rs.ClientErrorException failure) {
+        int status = failure.getResponse().getStatus();
+        String message = failure.getMessage();
+        return error(status, message == null ? "Invalid request" : message);
     }
 
     private static Response error(int status, String message) {

@@ -46,12 +46,16 @@ public class TrinoRepository {
     }
 
     public <T> T withConnection(Work<T> work) throws SQLException {
+        return withIdentity(user, work);
+    }
+
+    public <T> T withIdentity(String identity, Work<T> work) throws SQLException {
         if (!slots.tryAcquire()) {
             throw new SQLException("Query capacity reached");
         }
         try {
             Properties options = new Properties();
-            options.setProperty("user", user);
+            options.setProperty("user", identity);
             try (Connection connection = DriverManager.getConnection(url, options)) {
                 connection.setNetworkTimeout(Runnable::run, 8_000);
                 return work.run(connection);
@@ -131,17 +135,20 @@ public class TrinoRepository {
         var metadata = row.getMetaData();
         Map<String, Object> mapped = new LinkedHashMap<>();
         for (int index = 1; index <= metadata.getColumnCount(); index++) {
-            Object value = switch (metadata.getColumnType(index)) {
-                case Types.DATE, Types.TIME, Types.TIME_WITH_TIMEZONE,
-                     Types.TIMESTAMP, Types.TIMESTAMP_WITH_TIMEZONE -> row.getString(index);
-                default -> row.getObject(index);
-            };
-            mapped.put(metadata.getColumnLabel(index), value);
+            mapped.put(metadata.getColumnLabel(index), readValue(row, index, metadata.getColumnType(index)));
         }
         return mapped;
     }
 
-    private static PreparedStatement prepare(Connection connection, String sql) throws SQLException {
+    public static Object readValue(ResultSet row, int index, int type) throws SQLException {
+        return switch (type) {
+            case Types.DATE, Types.TIME, Types.TIME_WITH_TIMEZONE,
+                 Types.TIMESTAMP, Types.TIMESTAMP_WITH_TIMEZONE -> row.getString(index);
+            default -> row.getObject(index);
+        };
+    }
+
+    public static PreparedStatement prepare(Connection connection, String sql) throws SQLException {
         PreparedStatement statement = connection.prepareStatement(sql);
         try {
             statement.setQueryTimeout(QUERY_TIMEOUT_SECONDS);

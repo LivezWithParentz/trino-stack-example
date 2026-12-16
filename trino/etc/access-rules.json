@@ -1,0 +1,18 @@
+{
+  "catalogs": [
+    {"user":"publisher|studio_writer","catalog":"virtual","allow":"all"},
+    {"catalog":"assets|registry|virtual|system|jmx|memory|tpch|tpcds","allow":"read-only"}
+  ],
+  "schemas": [
+    {"user":"publisher","catalog":"virtual","owner":true},
+    {"user":"studio_writer","catalog":"virtual","schema":"api_publish|workbench","owner":true}
+  ],
+  "tables": [
+    {"user":"publisher","catalog":"virtual","privileges":["SELECT","OWNERSHIP","GRANT_SELECT"]},
+    {"user":"studio_writer","catalog":"virtual","schema":"api_publish|workbench","privileges":["SELECT","OWNERSHIP"]},
+    {"catalog":"assets|registry|virtual|system|jmx|memory|tpch|tpcds","privileges":["SELECT"]}
+  ],
+  "functions": [
+    {"catalog":"system","schema":"builtin","privileges":["EXECUTE","GRANT_EXECUTE"]}
+  ]
+}

@@ -67,11 +67,11 @@ spec:
               cpu: "2"
               memory: 3Gi
           startupProbe:
-            httpGet: {path: /v1/info, port: http}
+            exec: {command: ["/usr/lib/trino/bin/health-check"]}
             periodSeconds: 5
             failureThreshold: 36
           readinessProbe:
-            httpGet: {path: /v1/info, port: http}
+            exec: {command: ["/usr/lib/trino/bin/health-check"]}
             timeoutSeconds: 10
             periodSeconds: 10
           livenessProbe:

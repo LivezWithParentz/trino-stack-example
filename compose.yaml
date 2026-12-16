@@ -70,6 +70,7 @@ services:
       dockerfile: Containerfile
     environment:
       QUARKUS_PROFILE: demo
+      STUDIO_ENABLED: ${STUDIO_ENABLED:-true}
       TRINO_JDBC_URL: jdbc:trino://trino:8080
       TRINO_USER: datasets_api
     ports:
