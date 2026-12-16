@@ -1,0 +1,12 @@
+FROM maven:3.9.11-eclipse-temurin-21 AS build
+WORKDIR /src
+COPY . .
+RUN chmod +x mvnw && ./mvnw -B package -DskipTests
+
+FROM registry.access.redhat.com/ubi9/openjdk-21-runtime@sha256:1b6aaa0c6a87d0edf75abdb4f57f52d49b3cd2a82bc23578323bec3c51aac1fe
+WORKDIR /work
+COPY --from=build --chown=185:0 /src/target/quarkus-app/ /work/
+USER 185
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/work/quarkus-run.jar"]
+

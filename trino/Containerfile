@@ -1,0 +1,11 @@
+FROM trinodb/trino:484
+USER root
+COPY etc/ /etc/trino/
+RUN mkdir -p /data/trino/warehouse \
+    && chgrp -R 0 /data/trino \
+    && chmod -R g=u /data/trino \
+    && chmod 2775 /data/trino/warehouse \
+    && chmod -R a+rX /etc/trino
+USER 1000:0
+CMD ["/usr/lib/trino/bin/launcher", "run", "--etc-dir", "/etc/trino"]
+

@@ -1,0 +1,85 @@
+name: energy-virtualization
+services:
+  assets:
+    image: postgres:17.10
+    environment:
+      POSTGRES_DB: assets
+      POSTGRES_PASSWORD: ${ASSETS_ADMIN_PASSWORD:?Set ASSETS_ADMIN_PASSWORD in .env}
+      READER_PASSWORD: ${ASSETS_READER_PASSWORD:?Set ASSETS_READER_PASSWORD in .env}
+    volumes:
+      - assets-db:/var/lib/postgresql/data
+      - ./seed/assets.sql:/docker-entrypoint-initdb.d/01-assets.sql:ro,Z
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "assets"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  registry:
+    image: postgres:17.10
+    environment:
+      POSTGRES_DB: registry
+      POSTGRES_PASSWORD: ${REGISTRY_ADMIN_PASSWORD:?Set REGISTRY_ADMIN_PASSWORD in .env}
+      READER_PASSWORD: ${REGISTRY_READER_PASSWORD:?Set REGISTRY_READER_PASSWORD in .env}
+    volumes:
+      - registry-db:/var/lib/postgresql/data
+      - ./seed/registry.sql:/docker-entrypoint-initdb.d/01-registry.sql:ro,Z
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "registry"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  trino:
+    image: energy-poc-trino:484
+    build:
+      context: trino
+      dockerfile: Containerfile
+    mem_limit: 3g
+    environment:
+      ASSETS_DB_URL: jdbc:postgresql://assets:5432/assets
+      ASSETS_DB_USER: trino_reader
+      ASSETS_READER_PASSWORD: ${ASSETS_READER_PASSWORD:?Set ASSETS_READER_PASSWORD in .env}
+      REGISTRY_DB_URL: jdbc:postgresql://registry:5432/registry
+      REGISTRY_DB_USER: trino_reader
+      REGISTRY_READER_PASSWORD: ${REGISTRY_READER_PASSWORD:?Set REGISTRY_READER_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - view-store:/data/trino/warehouse
+    depends_on:
+      assets:
+        condition: service_healthy
+      registry:
+        condition: service_healthy
+
+  publish:
+    image: trinodb/trino:484
+    entrypoint: ["/bin/bash", "/bootstrap/publish.sh"]
+    volumes:
+      - ./scripts/publish.sh:/bootstrap/publish.sh:ro,Z
+      - ./sql:/sql:ro,z
+    depends_on:
+      trino:
+        condition: service_healthy
+
+  api:
+    image: energy-poc-api:1
+    build:
+      context: api
+      dockerfile: Containerfile
+    environment:
+      QUARKUS_PROFILE: demo
+      TRINO_JDBC_URL: jdbc:trino://trino:8080
+      TRINO_USER: datasets_api
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      publish:
+        condition: service_completed_successfully
+
+volumes:
+  assets-db:
+  registry-db:
+  view-store:
+

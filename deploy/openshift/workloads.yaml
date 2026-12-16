@@ -1,0 +1,159 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: energy-poc-settings
+data:
+  TRINO_JDBC_URL: "jdbc:trino://energy-trino:8080"
+  TRINO_USER: "datasets_api"
+  PUBLISH_CATALOG: "virtual"
+  PUBLISH_SCHEMA: "api_publish"
+  ASSETS_DB_URL: "jdbc:postgresql://assets.example.invalid:5432/assets?sslmode=verify-full"
+  REGISTRY_DB_URL: "jdbc:postgresql://registry.example.invalid:5432/registry?sslmode=verify-full"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: energy-view-store
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: energy-trino
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: energy-trino
+  template:
+    metadata:
+      labels:
+        app: energy-trino
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: energy-trino
+          image: registry.example.invalid/energy/trino:484
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: energy-poc-settings
+            - secretRef:
+                name: energy-poc-source-credentials
+          volumeMounts:
+            - name: view-store
+              mountPath: /data/trino/warehouse
+          resources:
+            requests:
+              cpu: 500m
+              memory: 2Gi
+            limits:
+              cpu: "2"
+              memory: 3Gi
+          startupProbe:
+            httpGet: {path: /v1/info, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: {path: /v1/info, port: http}
+            timeoutSeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /v1/info, port: http}
+            timeoutSeconds: 3
+      volumes:
+        - name: view-store
+          persistentVolumeClaim:
+            claimName: energy-view-store
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: energy-trino
+spec:
+  selector:
+    app: energy-trino
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: energy-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: energy-api
+  template:
+    metadata:
+      labels:
+        app: energy-api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: energy-api
+          image: registry.example.invalid/energy/api:1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: energy-poc-settings
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          startupProbe:
+            httpGet: {path: /q/health/live, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: {path: /q/health/ready, port: http}
+            timeoutSeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /q/health/live, port: http}
+            timeoutSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: energy-api
+spec:
+  selector:
+    app: energy-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+
