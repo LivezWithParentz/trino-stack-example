@@ -1,0 +1,17 @@
+profile: business-central
+mode: allowlist
+schema: finance
+service: http://mock-odata:8080/protected/odata/
+company: Synthetic Company
+allowHttp: true
+pushdown: true
+oauth:
+  endpoint: http://mock-oauth:8080/token
+  clientId: demo-client
+  secret: demo-secret
+  scope: https://api.businesscentral.dynamics.com/.default
+entities:
+  ledger_entries:
+    source: LedgerEntries
+  accounts:
+    source: Accounts

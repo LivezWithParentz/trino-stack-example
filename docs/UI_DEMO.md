@@ -13,7 +13,7 @@ The studio runs at [http://127.0.0.1:8081/studio/](http://127.0.0.1:8081/studio/
 
 ## Build and validation
 
-The container builds the lockfile-pinned Vite app in a Node 24 stage and includes it in the Java 21 fast-jar. For an equivalent workstation build with Node 24 and Java 21 installed, run from `api`:
+The container builds the lockfile-pinned Vite app in a Node 24 stage and includes it in the Java 25 fast-jar. To build on a workstation with Node 24 and Java 25 installed, run from `api`.
 
 ```powershell
 .\mvnw.cmd -B -ntp -Pstudio '-Dstudio.npm=npm.cmd' clean package
@@ -44,7 +44,7 @@ The Studio smoke test creates uniquely named fixtures, replaces one, checks publ
 
 ## Boundaries
 
-- Studio uses the Trino 446 parser because it runs on Java 21. Trino 484 uses Java 25 for its parser. Studio accepts the tested common SQL subset and Trino 484 performs final semantic validation. Some syntax introduced after 446 may be rejected or only available as read-only canonical DDL.
+- Studio and the coordinator use the Trino 484 parser. Studio accepts its supported SQL subset and the coordinator performs final semantic validation.
 - Studio generates DDL, supports invoker views, preserves supported view comments, and rejects unsupported for editing definitions such as definer views. Optimistic save hashes coordinate edits in one API instance. The browser does not provide a drop workflow.
 - Trino file rules separate the nominated `studio_writer`, `datasets_api`, and local `publisher` identities. The two sources use read-only PostgreSQL accounts. Local Trino has no authentication and a direct client can choose its user name. These rules and loopback binding support the synthetic demo. If the publishing catalog or schema is changed, align the Trino file rules and bootstrap SQL with the new target. Keep Studio disabled outside that trusted demo until the target environment has authenticated identities, operator authorization, appropriate browser request protections, and a security review.
 - A preview fetches at most one extra row to detect truncation. Trino and JDBC enforce query limits and the API bounds concurrent work. The limits do not guarantee small scans, and the demo has no production workload performance results.

@@ -1,0 +1,6 @@
+profile: generic
+mode: automatic
+schema: finance
+service: http://mock-odata:8080/odata/
+allowHttp: true
+pushdown: false

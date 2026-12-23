@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: business-central-settings
+data:
+  BC_TENANT_ID: "<tenant id>"
+  BC_ENVIRONMENT: "<environment URL segment>"
+  BC_CLIENT_ID: "<application client id>"
+  BC_COMPANY: "<exact company name>"
+  BC_LEDGER_PAGE: "<published ledger service name>"
+  BC_ACCOUNTS_PAGE: "<published accounts service name>"

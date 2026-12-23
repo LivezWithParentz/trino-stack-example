@@ -4,13 +4,13 @@ COPY studio/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY studio/ ./
 RUN npm run build
-FROM maven:3.9.11-eclipse-temurin-21 AS build
+FROM docker.io/library/maven:3.9.11-eclipse-temurin-25@sha256:407c4423cec0cf2981055bc2c6c0dc211d9605b6669279b95997f2d1c7e91e2c AS build
 WORKDIR /src
 COPY . .
 COPY --from=studio /src/target/studio/ /src/target/studio/
 RUN chmod +x mvnw && ./mvnw -B package -DskipTests
 
-FROM registry.access.redhat.com/ubi9/openjdk-21-runtime@sha256:1b6aaa0c6a87d0edf75abdb4f57f52d49b3cd2a82bc23578323bec3c51aac1fe
+FROM registry.access.redhat.com/ubi9/openjdk-25-runtime@sha256:a4372a7cb81e6541b9e119d2b50c04d97c55a7a86efc0fee7e322f587f9d6e64
 WORKDIR /work
 COPY --from=build --chown=185:0 /src/target/quarkus-app/ /work/
 USER 185

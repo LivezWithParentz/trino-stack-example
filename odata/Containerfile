@@ -1,0 +1,18 @@
+FROM docker.io/library/maven:3.9.11-eclipse-temurin-25@sha256:407c4423cec0cf2981055bc2c6c0dc211d9605b6669279b95997f2d1c7e91e2c AS build
+WORKDIR /build
+COPY pom.xml ./
+COPY protocol/ protocol/
+COPY connector/ connector/
+RUN mvn -B package && cp connector/target/trino-odata-1.0.0.jar connector/target/plugin/
+
+FROM docker.io/trinodb/trino:484@sha256:0d22d9d4333a49dbb3194118d9a14e6726ed90f7eb76afdfe883df90a8b6ece1 AS plugin
+COPY --from=build /build/connector/target/plugin/ /usr/lib/trino/plugin/odata/
+USER root
+RUN chgrp -R 0 /data/trino && chmod -R g=u /data/trino
+USER 1000:0
+
+FROM plugin AS trino
+COPY demo/trino/config.properties /etc/trino/config.properties
+COPY demo/trino/jvm.config /etc/trino/jvm.config
+COPY demo/catalog/ /etc/trino/catalog/
+COPY demo/config/ /etc/odata/

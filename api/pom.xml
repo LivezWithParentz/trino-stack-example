@@ -6,7 +6,7 @@
   <artifactId>virtual-api</artifactId>
   <version>1.0.0</version>
   <properties>
-    <maven.compiler.release>21</maven.compiler.release>
+    <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <quarkus.version>3.40.2</quarkus.version>
     <trino.version>484</trino.version>
@@ -24,7 +24,7 @@
     <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-smallrye-openapi</artifactId></dependency>
     <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-smallrye-health</artifactId></dependency>
     <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-reactive-routes</artifactId></dependency>
-    <dependency><groupId>io.trino</groupId><artifactId>trino-parser</artifactId><version>446</version></dependency>
+    <dependency><groupId>io.trino</groupId><artifactId>trino-parser</artifactId><version>${trino.version}</version></dependency>
     <dependency><groupId>io.trino</groupId><artifactId>trino-jdbc</artifactId><version>${trino.version}</version></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
   </dependencies>

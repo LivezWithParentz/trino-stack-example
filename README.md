@@ -2,6 +2,8 @@
 
 Trino presents data from independent databases through a single SQL engine. Quarkus serves Trino Data Studio and a REST API for published datasets. Studio lets operators browse source metadata, validate and preview SQL, save views, and test their REST endpoints from the browser.
 
+The [Trino OData V4 connector](odata/README.md) includes a separate Compose demo for live queries against synthetic Business Central Pages and a PostgreSQL reference catalog. Start it with `./odata/start.ps1` or `sh ./odata/start.sh`. The connector guide includes [example SQL](odata/demo/queries.sql) and [Business Central setup and cluster deployment](odata/docs/HANDOVER.md).
+
 ## Architecture
 
 ![BCER architecture diagram showing Trino Data Studio, REST data services, federated SQL, source databases, and persistent view storage](docs/architecture-overview.png)
@@ -21,7 +23,7 @@ flowchart LR
 
 | Component | Responsibility |
 | --- | --- |
-| Quarkus and Studio | The Java 21 application serves the React and Monaco frontend, runs JDBC queries, and exposes REST endpoints, OpenAPI, and health probes. |
+| Quarkus and Studio | The Java 25 application serves the React and Monaco frontend, runs JDBC queries, and exposes REST endpoints, OpenAPI, and health probes. |
 | Trino | The coordinator uses read-only source credentials to query PostgreSQL. Views join source data at query time. |
 | Source catalogs | `assets` contains wells and facilities. `registry` contains operators and permits. Local Compose seeds both databases with synthetic energy-sector data. |
 | View catalog | `virtual` stores SQL view definitions in a Hive file metastore. The local `view-store` volume keeps definitions across coordinator replacements. |
@@ -31,7 +33,7 @@ Views run with `SECURITY INVOKER`. The REST API discovers eligible views in `vir
 
 ## Run locally
 
-Use a Linux container engine with Docker Compose v2, or Podman with the Docker Compose v2 provider. On Windows or macOS, start the Podman machine first if you use Podman. Allow around 6 GB of VM memory for the two PostgreSQL instances and at least 8 GB of free disk space for image pulls, build layers and volumes. The API builds inside a container, so the host needs Java 21 only for direct Maven builds.
+Use a Linux container engine with Docker Compose v2, or Podman with the Docker Compose v2 provider. On Windows or macOS, start the Podman machine first if you use Podman. Allow around 6 GB of VM memory for the two PostgreSQL instances and at least 8 GB of free disk space for image pulls, build layers and volumes. The API builds inside a container, so the host needs Java 25 only for direct Maven builds.
 
 From the repository root, create `.env` once from the sample and replace the four placeholder passwords.
 

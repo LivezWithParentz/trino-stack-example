@@ -1,0 +1,41 @@
+name: trino-odata-demo
+services:
+  trino:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: localhost/trino-odata-demo:484
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      - mock-odata
+      - mock-oauth
+      - postgres
+  mock-odata:
+    image: docker.io/library/python:3.14.3-alpine@sha256:581c14606911610c6b61e569714e92a726c1ef2437dd034824f644f6d9df6e9d
+    user: "10001:0"
+    command: ["python", "-B", "/app/server.py", "odata"]
+    environment:
+      MOCK_PAGE_SIZE: ${MOCK_PAGE_SIZE:-1000}
+      MOCK_ERROR_STATUS: ${MOCK_ERROR_STATUS:-0}
+      MOCK_ERROR_COUNT: ${MOCK_ERROR_COUNT:-0}
+    volumes:
+      - "./mock/server.py:/app/server.py:ro,z"
+    ports:
+      - "127.0.0.1:18081:8080"
+  mock-oauth:
+    image: docker.io/library/python:3.14.3-alpine@sha256:581c14606911610c6b61e569714e92a726c1ef2437dd034824f644f6d9df6e9d
+    user: "10001:0"
+    command: ["python", "-B", "/app/server.py", "oauth"]
+    volumes:
+      - "./mock/server.py:/app/server.py:ro,z"
+    ports:
+      - "127.0.0.1:18082:8080"
+  postgres:
+    image: docker.io/library/postgres:17.10@sha256:7958605b474b3d264a969cb3a123d6aa00ad1e1fe9da8a69984dabb704d93317
+    environment:
+      POSTGRES_DB: reference
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: local-demo-only
+    volumes:
+      - "./demo/seed.sql:/docker-entrypoint-initdb.d/01-reference.sql:ro,Z"

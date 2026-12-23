@@ -1,0 +1,44 @@
+# Merge into the existing coordinator and worker workload templates.
+# Set the object name, container name and registry digest before applying.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trino-worker
+spec:
+  template:
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: trino
+          image: registry.example.org/analytics/trino-odata:484
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          envFrom:
+            - configMapRef:
+                name: business-central-settings
+          env:
+            - name: BC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: business-central-credentials
+                  key: client-secret
+          volumeMounts:
+            - name: odata-settings
+              mountPath: /etc/odata
+              readOnly: true
+            - name: odata-catalog
+              mountPath: /etc/trino/catalog/business-central.properties
+              subPath: business-central.properties
+              readOnly: true
+      volumes:
+        - name: odata-settings
+          configMap:
+            name: odata-settings
+        - name: odata-catalog
+          configMap:
+            name: odata-catalog

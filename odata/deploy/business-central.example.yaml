@@ -1,0 +1,19 @@
+profile: business-central
+mode: allowlist
+schema: finance
+service: https://api.businesscentral.dynamics.com/v2.0/${BC_TENANT_ID}/${BC_ENVIRONMENT}/ODataV4/
+company: ${BC_COMPANY}
+allowHttp: false
+pushdown: false
+metadataTtlSeconds: 300
+timeoutSeconds: 30
+oauth:
+  endpoint: https://login.microsoftonline.com/${BC_TENANT_ID}/oauth2/v2.0/token
+  clientId: ${BC_CLIENT_ID}
+  secret: ${BC_CLIENT_SECRET}
+  scope: https://api.businesscentral.dynamics.com/.default
+entities:
+  ledger_entries:
+    source: ${BC_LEDGER_PAGE}
+  accounts:
+    source: ${BC_ACCOUNTS_PAGE}
